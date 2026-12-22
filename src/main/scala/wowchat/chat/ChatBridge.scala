@@ -1,9 +1,13 @@
 package wowchat.chat
 
+import java.nio.file.Paths
+
 import com.typesafe.scalalogging.StrictLogging
 import com.vdurmont.emoji.EmojiParser
+import wowchat.accounts.{AccountCommands, AccountRegistry, SoapAccountServer}
 import wowchat.commands.CommandHandler
 import wowchat.common._
+import wowchat.fluxer.UrlConnectionHttpTransport
 import wowchat.game.GamePackets
 
 import scala.collection.mutable
@@ -75,6 +79,12 @@ class ChatBridge(transport: ChatTransport, connectionCallback: CommonConnectionC
 
   private val messageResolver = MessageResolver(transport.formatLink)
 
+  // The !register command, if the "accounts" section enables it.
+  private[chat] lazy val accountCommands: Option[AccountCommands] = Global.config.accounts.map(config => {
+    new AccountCommands(config, new SoapAccountServer(config, new UrlConnectionHttpTransport),
+      new AccountRegistry(Paths.get(config.registryFile)), transport.sendDirectMessage, sendMessage)
+  })
+
   // Replaced as a whole whenever channels become available, so readers on the WoW thread always see a
   // complete snapshot.
   @volatile private var routing: Routing = emptyRouting
@@ -86,6 +96,7 @@ class ChatBridge(transport: ChatTransport, connectionCallback: CommonConnectionC
   }
 
   override def shutdown(): Unit = {
+    accountCommands.foreach(_.shutdown())
     transport.shutdown()
   }
 
@@ -284,7 +295,10 @@ class ChatBridge(transport: ChatTransport, connectionCallback: CommonConnectionC
       logger.error(s"Received a message in channel ${channel.name} but the content was empty.")
     }
 
-    if ((enableCommandsChannels.nonEmpty && !enableCommandsChannels.contains(channelName)) || !CommandHandler(channel, message)) {
+    val commandsEnabled = enableCommandsChannels.isEmpty || enableCommandsChannels.contains(channelName)
+    val handled = commandsEnabled &&
+      (accountCommands.exists(_.handle(channel, incoming.author, message)) || CommandHandler(channel, message))
+    if (!handled) {
       // send to all configured wow channels
       val currentRouting = routing
       currentRouting.chatToWow

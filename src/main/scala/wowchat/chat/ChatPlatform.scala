@@ -2,7 +2,7 @@ package wowchat.chat
 
 // Platform-neutral representations of chat entities. IDs are kept as strings.
 case class ChatChannel(id: String, name: String)
-case class ChatUser(id: String, displayName: String)
+case class ChatUser(id: String, displayName: String, roleIds: Set[String] = Set.empty)
 case class IncomingChatMessage(channel: ChatChannel, author: ChatUser, content: String, attachmentUrls: Seq[String])
 
 // Everything the WoW side of the application needs from the chat side.

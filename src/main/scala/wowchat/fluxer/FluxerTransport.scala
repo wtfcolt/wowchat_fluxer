@@ -37,6 +37,7 @@ object FluxerTransport {
       guild <- snapshot.guildForChannel(channelId)
     } yield {
       val username = author.str("username").getOrElse(authorId)
+      val roleIds = data.obj("member").toSeq.flatMap(_.arr("roles")).map(_.asText).toSet
       val nick = data.obj("member").flatMap(_.str("nick"))
       val displayName = CachedMember(authorId, username, None, author.str("global_name"), nick).displayName
 
@@ -54,7 +55,7 @@ object FluxerTransport {
       // Expired attachments have a null url.
       val attachments = data.arr("attachments").flatMap(_.str("url"))
 
-      IncomingChatMessage(channel, ChatUser(authorId, displayName), content, attachments)
+      IncomingChatMessage(channel, ChatUser(authorId, displayName, roleIds), content, attachments)
     }
   }
 }
@@ -126,6 +127,15 @@ class FluxerTransport(config: FluxerConfig,
       case Some(client) => client.createMessageAsync(channel.id, message)
       case None => logger.error(s"Cannot send a message to Fluxer channel ${channel.name}: not started.")
     }
+  }
+
+  override def sendDirectMessage(userId: String, message: String): Either[String, Unit] = {
+    rest.toRight("not started").flatMap(client => {
+      client.openDirectMessage(userId)
+        .flatMap(channelId => client.createMessage(channelId, message))
+        .left.map(_.toString)
+        .map(_ => ())
+    })
   }
 
   override def setStatus(message: String): Unit = synchronized {

@@ -2,6 +2,7 @@ package wowchat.chat
 
 import org.junit.Assert._
 import org.junit.{Before, Test}
+import wowchat.accounts.AccountsConfig
 import wowchat.common.{CommonConnectionCallback, Global}
 import wowchat.game.{GamePackets, GameResources}
 import wowchat.{FakeGame, FakeTransport, TestSupport}
@@ -42,6 +43,28 @@ class ChatBridgeTest extends GamePackets {
 
   private def incoming(channel: ChatChannel, content: String, author: String = "Bob", attachments: Seq[String] = Seq.empty): Unit = {
     bridge.onMessage(IncomingChatMessage(channel, ChatUser("u1", author), content, attachments))
+  }
+
+  // ---- !register ----
+
+  @Test
+  def registerIsRelayedLikeAnyMessageWhenDisabled(): Unit = {
+    connect()
+    incoming(guildChat, "!register Bob")
+    assertEquals(1, game.sent.size)
+  }
+
+  @Test
+  def registerIsNotRelayedToWowWhenEnabled(): Unit = {
+    // A role nobody has, so nothing reaches for the server.
+    Global.config = TestSupport.baseConfig.copy(accounts =
+      Some(AccountsConfig("http://soap.invalid/", "u", "p", allowedRoles = Set("1"))))
+    connect()
+    incoming(guildChat, "!register Bob")
+    assertTrue(game.sent.isEmpty)
+    assertEquals(Seq("You do not have a role that can create accounts."), transport.postedTo("100"))
+    incoming(guildChat, "!hello")
+    assertEquals(1, game.sent.size)
   }
 
   // ---- routing ----

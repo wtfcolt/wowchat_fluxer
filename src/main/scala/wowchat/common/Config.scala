@@ -3,6 +3,7 @@ package wowchat.common
 import java.io.File
 import java.util
 
+import wowchat.accounts.AccountsConfig
 import wowchat.common.ChatDirection.ChatDirection
 import wowchat.common.WowExpansion.WowExpansion
 import com.typesafe.config.{Config, ConfigFactory}
@@ -12,7 +13,7 @@ import wowchat.game.GamePackets
 import scala.collection.JavaConverters._
 import scala.reflect.runtime.universe.{TypeTag, typeOf}
 
-case class WowChatConfig(chat: ChatConfig, wow: Wow, guildConfig: GuildConfig, channels: Seq[ChannelConfig], filters: Option[FiltersConfig], fluxer: FluxerConfig)
+case class WowChatConfig(chat: ChatConfig, wow: Wow, guildConfig: GuildConfig, channels: Seq[ChannelConfig], filters: Option[FiltersConfig], fluxer: FluxerConfig, accounts: Option[AccountsConfig] = None)
 case class ChatConfig(enableDotCommands: Boolean, dotCommandsWhitelist: Set[String], enableCommandsChannels: Set[String], enableTagFailedNotifications: Boolean, itemDatabase: Option[String])
 case class Wow(locale: String, platform: Platform.Value, realmBuild: Option[Int], gameBuild: Option[Int], realmlist: RealmListConfig, account: Array[Byte], password: String, character: String, enableServerMotd: Boolean)
 case class RealmListConfig(name: String, host: String, port: Int)
@@ -82,7 +83,8 @@ object WowChatConfig extends GamePackets {
       parseGuildConfig(guildConf),
       parseChannels(chatConf),
       parseFilters(filtersConf),
-      FluxerConfig.fromConfig(fluxerConf)
+      FluxerConfig.fromConfig(fluxerConf),
+      getConfigOpt(config, "accounts").flatMap(AccountsConfig.fromConfig)
     )
   }
 

@@ -156,6 +156,16 @@ class FluxerRestClient(http: HttpTransport,
     request("POST", s"channel:message:create:$channelId", s"/channels/$channelId/messages", Some(Json.write(body)))
   }
 
+  // POST /v1/users/@me/channels (https://docs.fluxer.com/http-api/users/private-channels/). Returns the id of the
+  // DM channel. Opening one that already exists returns the same channel.
+  def openDirectMessage(userId: String): Either[RestFailure, String] = {
+    val body = Json.obj()
+    body.put("recipient_id", userId)
+    request("POST", "user:channels", "/users/@me/channels", Some(Json.write(body))).flatMap(channel => {
+      channel.id("id").toRight(RestFailure(Some(200), None, "the direct message channel has no id", None))
+    })
+  }
+
   // GET /v1/guilds/{guild_id}/members (https://docs.fluxer.com/http-api/guild-members/), needs no permission.
   def listGuildMembers(guildId: String, after: Option[String], limit: Int): Either[RestFailure, Seq[JsonNode]] = {
     val query = s"limit=$limit" + after.fold("")(a => s"&after=$a")

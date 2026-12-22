@@ -31,6 +31,9 @@ trait ChatTransport {
   // Sends one message chunk that is already within maxMessageLength.
   def postMessage(channel: ChatChannel, message: String): Unit
 
+  // Sends one message to a user privately and waits for the result. Left is a reason that is safe to log.
+  def sendDirectMessage(userId: String, message: String): Either[String, Unit]
+
   def setStatus(message: String): Unit
 
   // Service-specific formatting of outgoing WoW messages.

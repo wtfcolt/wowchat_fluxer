@@ -38,6 +38,16 @@ class FluxerRestClientTest {
   }
 
   @Test
+  def openDirectMessageReturnsTheChannelId(): Unit = {
+    val http = FakeHttp.sequence(response(200, """{"id":"555","type":1}"""))
+    assertEquals(Right("555"), client(http).openDirectMessage("7"))
+    val request = http.requests.head
+    assertEquals("POST", request.method)
+    assertEquals("https://api.example.invalid/v1/users/@me/channels", request.url)
+    assertEquals(Some("7"), json(request.body.get).str("recipient_id"))
+  }
+
+  @Test
   def requestStringNeverShowsHeaders(): Unit = {
     val http = FakeHttp.sequence(ok)
     client(http).createMessage("300", "hello")

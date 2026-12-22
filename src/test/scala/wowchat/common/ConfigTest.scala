@@ -6,6 +6,7 @@ import com.typesafe.config.{Config, ConfigFactory}
 import org.junit.Assert._
 import org.junit.Test
 import wowchat.TestSupport
+import wowchat.accounts.AccountsConfig
 
 class ConfigTest {
 
@@ -41,6 +42,29 @@ class ConfigTest {
     } catch {
       case e: RuntimeException => assertTrue(e.getMessage, e.getMessage.contains(expectedMessagePart))
     }
+  }
+
+  @Test
+  def accountsSectionIsOptionalAndOffByDefault(): Unit = {
+    assertEquals(None, parse(minimal).accounts)
+    assertEquals(None, parse(minimal + "accounts { enabled=0 }").accounts)
+  }
+
+  @Test
+  def accountsSectionParses(): Unit = {
+    val accounts = parse(minimal +
+      """accounts { enabled=1, soap_url="http://127.0.0.1:7878/", soap_user=u, soap_password=hunter2, allowed_roles=["11"], max_per_user=2, realmlist="" }""").accounts.get
+    assertEquals(AccountsConfig("http://127.0.0.1:7878/", "u", "hunter2", Set("11"), 2, None, "accounts.json"), accounts)
+    assertFalse(accounts.toString.contains("hunter2"))
+  }
+
+  @Test
+  def badAccountsSectionIsRejected(): Unit = {
+    val valid = """soap_url="http://127.0.0.1:7878/", soap_user=u, soap_password=p"""
+    assertRejected(minimal + """accounts { enabled=1, soap_url="http://127.0.0.1:7878/", soap_user=u }""", "ACCOUNTS_SOAP_PASSWORD")
+    assertRejected(minimal + """accounts { enabled=1, soap_url="localhost", soap_user=u, soap_password=p }""", "accounts.soap_url")
+    assertRejected(minimal + s"accounts { enabled=1, $valid, allowed_roles=[Member] }", "role IDs")
+    assertRejected(minimal + s"accounts { enabled=1, $valid, max_per_user=0 }", "max_per_user")
   }
 
   @Test

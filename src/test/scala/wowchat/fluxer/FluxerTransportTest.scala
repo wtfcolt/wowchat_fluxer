@@ -170,6 +170,22 @@ class FluxerTransportTest {
   }
 
   @Test
+  def authorRolesAreIncluded(): Unit = {
+    startAndLoad()
+    gateway.dispatch("MESSAGE_CREATE", message(""""member":{"roles":["11","12"]}"""))
+    assertEquals(Set("11", "12"), listener.messages.head.author.roleIds)
+  }
+
+  @Test
+  def directMessagesAreSentToTheUsersChannel(): Unit = {
+    startAndLoad()
+    assertEquals(Right(()), transport.sendDirectMessage("7", "secret"))
+    assertEquals(Seq("https://api.example.invalid/v1/users/@me/channels", "https://api.example.invalid/v1/channels/1/messages"),
+      posts.map(_.url))
+    assertEquals(Some("secret"), json(posts.last.body.get).str("content"))
+  }
+
+  @Test
   def displayNameFallsBackToGlobalNameThenUsername(): Unit = {
     startAndLoad()
     gateway.dispatch("MESSAGE_CREATE", message(""""member":{"nick":null}"""))

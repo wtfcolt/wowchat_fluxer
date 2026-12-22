@@ -105,11 +105,27 @@ Guild notifications sent to Fluxer. For each of **online**, **offline**, **promo
 * **format**: How to display the message.
 * **channel**: Optional Fluxer channel **name** or **ID** for this notification. Without it, the notification goes to the channels that relay WoW guild chat.
 
+#### Section `accounts`
+Optional. Lets people type `!register <account name>` in Fluxer to get a game account. The bot makes the password and
+sends it by direct message; it is never posted in a channel or logged. This works with AzerothCore, through its SOAP
+interface: set `SOAP.Enabled = 1` in `worldserver.conf`.
+* **enabled**: **1** to turn the command on. Off by default.
+* **soap_url**: Address of the SOAP interface, for example `http://127.0.0.1:7878/`. SOAP is not encrypted, so do not expose it to the internet.
+* **soap_user** / **soap_password**: A game account with administrator security (level 3), or set `ACCOUNTS_SOAP_USER` and
+  `ACCOUNTS_SOAP_PASSWORD`. Use a separate account for this. Do not give the bot's own character GM rights, because
+  people in Fluxer may be able to send dot commands through it (see **enable_dot_commands**).
+* **allowed_roles**: IDs of the Fluxer roles that may use the command. Empty allows everyone.
+* **max_per_user**: How many accounts each Fluxer user may create. **1** by default.
+* **realmlist**: Optional realmlist address to include in the direct message.
+* **registry_file**: File that remembers who created which account. **accounts.json** by default. Keep it when you update the bot.
+
+The command works in the channels listed in **enable_commands_channels**.
+
 #### Section `chat`
 Shared chat settings:
 * **enable_dot_commands**: If **1**, messages from Fluxer starting with "." are sent to the server unformatted, so you can send server commands like ".s in". If **0**, they are formatted like regular messages (with a leading space, so they never run as commands).
 * **dot_commands_whitelist**: If empty, **enable_dot_commands** alone decides. Otherwise ONLY the listed commands are sent unformatted. Wildcards like "lookup *" are allowed.
-* **enable_commands_channels**: Fluxer channel names where the `?who`/`?online`/`?gmotd` commands work. Empty means all channels.
+* **enable_commands_channels**: Fluxer channel names where the `?who`/`?online`/`?gmotd`/`!register` commands work. Empty means all channels.
 * **enable_tag_failed_notifications**: If **1**, when an @tag from WoW matches nobody or too many people, the bot whispers the sender and posts the error in the channel.
 * **item_database**: Base URL of the database used for item links. Empty uses the default for the expansion.
 

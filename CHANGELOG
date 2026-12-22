@@ -7,6 +7,7 @@ Unreleased - Fluxer
     - Channel relays use a "fluxer" block instead of "discord", and directions are both, wow_to_fluxer and fluxer_to_wow.
     - Configurations with a "discord" section are rejected with an explanation.
 + Fluxer client with instance discovery, Gateway resume and reconnect, rate limit handling and member list loading.
++ New !register command that creates a game account on AzerothCore and sends the login by direct message ("accounts" section).
 + Outgoing messages can never notify @everyone or @here.
 + Renamed channels keep working without a restart.
 + The application closes the Fluxer and WoW connections cleanly on shutdown.

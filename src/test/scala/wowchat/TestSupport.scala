@@ -23,6 +23,7 @@ object TestSupport {
 class FakeTransport extends ChatTransport {
 
   val posted = mutable.ArrayBuffer.empty[(ChatChannel, String)]
+  val direct = mutable.ArrayBuffer.empty[(String, String)]
   val statuses = mutable.ArrayBuffer.empty[String]
   var listener: ChatTransportListener = _
   var shutdownCalled = false
@@ -36,6 +37,10 @@ class FakeTransport extends ChatTransport {
   override def start(listener: ChatTransportListener): Unit = this.listener = listener
   override def shutdown(): Unit = shutdownCalled = true
   override def postMessage(channel: ChatChannel, message: String): Unit = posted += channel -> message
+  override def sendDirectMessage(userId: String, message: String): Either[String, Unit] = {
+    direct += userId -> message
+    Right(())
+  }
   override def setStatus(message: String): Unit = statuses += message
 
   override def resolveMentions(channel: ChatChannel, message: String, onError: String => Unit): String = {
